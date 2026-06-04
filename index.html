@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrintDesk - Suporte de Impressoras</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+        h2 { color: #333; text-align: center; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #0056b3; }
+        
+        /* Estilos da Tabela de Chamados */
+        .historico {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #28a745; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+
+<form id="formChamado" onsubmit="event.preventDefault(); salvarChamado();">
+        <label for="secretaria">Secretaria / Setor / Departamento:</label>
+        <input type="text" id="secretaria" placeholder="Ex: Saúde, Finanças, Gabinete..." required>
+
+        <label for="categoria">Tipo de Ocorrência (TI):</label>
+        <select id="categoria" required>
+            <option value="">Selecione o tipo de problema...</option>
+            <option value="Computador / Notebook">Computador / Notebook (Não liga, lento...)</option>
+            <option value="Impressora / Cópia">Impressora / Cópia (Não imprime, atolou...)</option>
+            <option value="Internet / Rede">Internet / Rede Wi-Fi ou Cabo</option>
+            <option value="Sistemas / Senhas">Sistemas da Prefeitura / Reset de Senha</option>
+            <option value="Outros">Outros Dispositivos (Telefone, Roteador...)</option>
+        </select>
+
+        <label for="modelo">Aparelho / Modelo / N° de Patrimônio:</label>
+        <input type="text" id="modelo" placeholder="Ex: Computador Dell - Patr: 12345" required>
+
+        <label for="defeito">Assunto / Problema Resumido:</label>
+        <input type="text" id="defeito" placeholder="Ex: Sem internet, Monitor piscando..." required>
+
+        <label for="descricao">Descrição Detalhada do Problema:</label>
+        <textarea id="descricao" rows="3" placeholder="Descreva melhor o que está acontecendo..."></textarea>
+
+        <button type="submit">Abrir Chamado Técnico</button>
+    </form>
+
+ 
+            </tr>
+        </thead>
+        <tbody id="tabelaCorpo">
+            </tbody>
+    </table>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="descricao">Descrição Detalhada:</label>
+    
+<div class="historico">
+    <h3>🛠️ Painel do Técnico (Histórico de Chamados)</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Setor</th>
+                <th>Equipamento</th>
+                <th>Defeito</th>
+                <th>Descrição</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaCorpo">
+            </tbody>
+    </table>
+</div>
+
+<script>
+ // 🔄 Executa assim que a página carrega para buscar os chamados do servidor
+        document.addEventListener("DOMContentLoaded", atualizarTabela);
+
+        function salvarChamado() {
+            const secretaria = document.getElementById('secretaria').value;
+            const categoria = document.getElementById('categoria').value;
+            const modelo = document.getElementById('modelo').value;
+            const defect = document.getElementById('defeito').value;
+            const descricao = document.getElementById('descricao').value;
+
+            if (secretaria && categoria && modelo && defect) {
+                const novoChamado = {
+                    secretaria: secretaria,
+                    categoria: categoria,
+                    modelo: modelo,
+                    defeito: defect,
+                    descricao: descricao
+                };
+
+                // Envia o chamado para o nosso servidor Node via POST
+                fetch('/api/chamados', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(novoChamado)
+                })
+                .then(response => response.json())
+                .then(dados => {
+                    console.log(dados.mensagem);
+                    atualizarTabela(); // Atualiza a tabela com o dado do servidor
+                    document.getElementById('formChamado').reset(); // Limpa o formulário
+                })
+                .catch(erro => console.error('Erro ao salvar chamado:', erro));
+
+            } else {
+                alert('❌ Por favor, preencha todos os campos obrigatórios.');
+            }
+        }
+
+        function atualizarTabela() {
+            const tabelaCorpo = document.getElementById('tabelaCorpo');
+            tabelaCorpo.innerHTML = ""; 
+
+            // Busca os chamados do servidor via GET
+            fetch('/api/chamados')
+                .then(response => response.json())
+                .then(chamados => {
+                    chamados.forEach(chamado => {
+                        // Evita que chamados antigos sem categoria quebrem o visual
+                        const cat = chamado.categoria || "Geral";
+                        
+                        const linha = `
+                            <tr>
+                                <td>${chamado.secretaria}</td>
+                                <td><strong>[${cat}]</strong></td>
+                                <td>${chamado.modelo}</td>
+                                <td>${chamado.defeito}</td>
+                                <td>${chamado.descricao}</td>
+                            </tr>
+                        `;
+                        tabelaCorpo.innerHTML += linha;
+                    });
+                })
+                .catch(erro => console.error('Erro ao buscar chamados:', erro));
+        }
+</script>
+
+</body>
+</html>
